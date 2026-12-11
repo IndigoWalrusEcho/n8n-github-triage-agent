@@ -1,0 +1,334 @@
+{
+  "name": "GitHub Issue Triage Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "owner": {
+          "__rl": true,
+          "value": "IndigoWalrusEcho",
+          "mode": "list",
+          "cachedResultName": "IndigoWalrusEcho",
+          "cachedResultUrl": "https://github.com/IndigoWalrusEcho"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "n8n-github-triage-agent",
+          "mode": "list",
+          "cachedResultName": "n8n-github-triage-agent",
+          "cachedResultUrl": "https://github.com/IndigoWalrusEcho/n8n-github-triage-agent"
+        },
+        "events": [
+          "issues"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.githubTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "61fa74e0-6e22-4f5b-874e-800a966c251d",
+      "name": "Github Trigger",
+      "webhookId": "YOUR_WEBHOOK_ID",
+      "credentials": {
+        "githubOAuth2Api": {
+          "id": "YOUR_GITHUB_CREDENTIAL_ID",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ca7d6186-36b4-40ee-a8b3-1427ed4b2e53",
+              "leftValue": "={{ $json.body.action }}",
+              "rightValue": "opened",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "46abff5e-9f90-4f06-b6a5-5eb5216347a2",
+              "leftValue": "={{ $json.body.issue.labels }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        0
+      ],
+      "id": "d78d0b43-7824-4542-b584-587860120279",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.issue.title }}\n{{ $json.body.issue.body}}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Du bist ein technischer GitHub Triage-Assistent. Analysiere das folgende GitHub-Issue und antworte ausschließlich mit einem validen json-Objekt mit genau diesen drei Schlüsseln: \"label\" (\"bug\", \"enhancement\", \"documentation\", oder \"needs-more-info\"), \"priority\" (\"high\", \"medium\", oder \"low\"), und \"comment\" (ein kurzer, freundlicher Kommentar auf Deutsch mit max. 3 Sätzen). Schreibe Anreden wie \"du\", \"dir\" und \"dein\" nach neuer deutscher Rechtschreibung konsequent klein."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "b0b4b7a8-33dc-441f-93ff-157674ca183a",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_object"
+            }
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1024,
+        -80
+      ],
+      "id": "6611149b-483c-4d9f-8fe8-2ba7b3fe2695",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "92f053c8-3785-4bed-a7e2-6ea8ed1694fe",
+              "name": "label",
+              "value": "={{ JSON.parse($json.text).label}}",
+              "type": "string"
+            },
+            {
+              "id": "895d3a4e-c2ad-4e89-920b-0e7a23cbdce2",
+              "name": "priority",
+              "value": "={{ JSON.parse($json.text).priority }}",
+              "type": "string"
+            },
+            {
+              "id": "acaea437-c8fa-4890-8004-eeca59542e92",
+              "name": "comment",
+              "value": "={{ JSON.parse($json.text).comment }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "da0e21fd-a9be-4f0e-9701-a25dbfd9b177",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "edit",
+        "owner": {
+          "__rl": true,
+          "value": "IndigoWalrusEcho",
+          "mode": "list",
+          "cachedResultName": "IndigoWalrusEcho",
+          "cachedResultUrl": "https://github.com/IndigoWalrusEcho"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "n8n-github-triage-agent",
+          "mode": "list",
+          "cachedResultName": "n8n-github-triage-agent",
+          "cachedResultUrl": "https://github.com/IndigoWalrusEcho/n8n-github-triage-agent"
+        },
+        "issueNumber": "={{ $('Github Trigger').item.json.body.issue.number }}",
+        "editFields": {
+          "labels": [
+            {
+              "label": "={{ $('Edit Fields').item.json.label }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "5ba5fb74-7bdb-4aa9-af3c-3aad41fe6ce8",
+      "name": "Edit an issue",
+      "webhookId": "YOUR_WEBHOOK_ID",
+      "credentials": {
+        "githubOAuth2Api": {
+          "id": "YOUR_GITHUB_CREDENTIAL_ID",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "createComment",
+        "owner": {
+          "__rl": true,
+          "value": "IndigoWalrusEcho",
+          "mode": "list",
+          "cachedResultName": "IndigoWalrusEcho",
+          "cachedResultUrl": "https://github.com/IndigoWalrusEcho"
+        },
+        "repository": {
+          "__rl": true,
+          "value": "n8n-github-triage-agent",
+          "mode": "list",
+          "cachedResultName": "n8n-github-triage-agent",
+          "cachedResultUrl": "https://github.com/IndigoWalrusEcho/n8n-github-triage-agent"
+        },
+        "issueNumber": "={{ $('Github Trigger').item.json.body.issue.number }}\n",
+        "body": "=🤖 **KI-Triage** (Priorität: {{ $('Edit Fields').item.json.priority }})\n\n{{ $('Edit Fields').item.json.comment }}\n"
+      },
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "0c27d2d5-dd01-4dca-92dd-55ea49dc959a",
+      "name": "Create a comment on an issue",
+      "webhookId": "YOUR_WEBHOOK_ID",
+      "credentials": {
+        "githubOAuth2Api": {
+          "id": "YOUR_GITHUB_CREDENTIAL_ID",
+          "name": "GitHub account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Github Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Edit an issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit an issue": {
+      "main": [
+        [
+          {
+            "node": "Create a comment on an issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
